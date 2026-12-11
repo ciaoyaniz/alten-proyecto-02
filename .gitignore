@@ -1,0 +1,11 @@
+Thumbs.db
+desktop.ini
+.DS_Store
+.obsidian/
+__pycache__/
+
+# Opciones configuradas:
+# ----------------------
+# Thumbs.db, desktop.ini y .DS_Store -> archivos que crean Windows y macOS en cada carpeta
+# .obsidian/ -> configuración de mi bóveda de Obsidian, no es parte del proyecto
+# __pycache__/ -> restos de lanzar los scripts de Python en local

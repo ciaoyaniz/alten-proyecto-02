@@ -1,0 +1,10 @@
+Asunto:
+[{EVENT.SEVERITY}] {EVENT.NAME} en {HOST.NAME}
+
+Mensaje:
+Problema: {EVENT.NAME}
+Host: {HOST.NAME} ({HOST.IP})
+Severidad: {EVENT.SEVERITY}
+Inicio: {EVENT.DATE} {EVENT.TIME}
+ID del evento: {EVENT.ID}
+Guía de resolución: {TRIGGER.URL}

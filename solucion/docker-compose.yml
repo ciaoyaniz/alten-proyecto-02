@@ -1,0 +1,81 @@
+services:
+  zabbix-mysql:
+    image: mysql:8.4.13
+    container_name: zabbix-mysql
+    restart: unless-stopped
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_bin --skip-log-bin
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      MYSQL_DATABASE: ${MYSQL_DATABASE}
+      MYSQL_USER: ${MYSQL_USER}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 40s
+    networks:
+      - zbx-net
+
+  zabbix-server:
+    image: zabbix/zabbix-server-mysql:ubuntu-7.4.16
+    container_name: zabbix-server
+    restart: unless-stopped
+    depends_on:
+      zabbix-mysql:
+        condition: service_healthy
+    environment:
+      DB_SERVER_HOST: zabbix-mysql
+      MYSQL_DATABASE: ${MYSQL_DATABASE}
+      MYSQL_USER: ${MYSQL_USER}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+    ports:
+      - "10051:10051"
+    networks:
+      - zbx-net
+
+  zabbix-web:
+    image: zabbix/zabbix-web-nginx-mysql:ubuntu-7.4.16
+    container_name: zabbix-web
+    restart: unless-stopped
+    depends_on:
+      zabbix-mysql:
+        condition: service_healthy
+      zabbix-server:
+        condition: service_started
+    environment:
+      ZBX_SERVER_HOST: zabbix-server
+      DB_SERVER_HOST: zabbix-mysql
+      MYSQL_DATABASE: ${MYSQL_DATABASE}
+      MYSQL_USER: ${MYSQL_USER}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+      PHP_TZ: Europe/Madrid
+    ports:
+      - "8080:8080"
+    networks:
+      - zbx-net
+
+volumes:
+  mysql-data:
+
+networks:
+  zbx-net:
+    name: zbx-net
+    ipam:
+      config:
+        - subnet: 192.168.61.0/24
+
+# Opciones configuradas:
+# ----------------------
+# image con versión exacta -> mysql 8.4.13 y Zabbix 7.4.16 en la misma rama
+# command: --character-set-server y --collation-server -> utf8mb4 con colación binaria que pide Zabbix
+# --skip-log-bin -> sin log binario, no hace falta y llena el disco
+# healthcheck con mysqladmin ping -> el server y el frontend esperan a que MySQL responda
+# depends_on con service_healthy -> evita que el server arranque antes que la base
+# ${MYSQL_PASSWORD} y demás -> Compose las lee del .env, ninguna contraseña va aquí
+# ports 10051 y 8080 -> el server para los agentes activos y el frontend para el navegador
+# PHP_TZ: Europe/Madrid -> hora del frontend
+# subnet 192.168.61.0/24 -> red de Docker fija, el agente de la propia VM la necesita en Server=
